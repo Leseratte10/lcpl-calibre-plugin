@@ -33,6 +33,7 @@ __version__ = PLUGIN_VERSION = ".".join([str(x)for x in PLUGIN_VERSION_TUPLE])
 import json
 import os, sys
 import hashlib
+import base64, binascii
 try:
     # Python 3 
     from urllib.request import Request, urlopen
@@ -144,8 +145,27 @@ class LCPLInput(FileTypePlugin):
                 dl_link = link["href"]
                 if "length" in link:
                     dl_size = link["length"]
+                    
                 if "hash" in link:
-                    dl_sha256_hash = link["hash"].lower()
+                    # Accept both lowercase-hex and base64-encoded SHA256 (some
+                    # LCP providers like ebooks.com use base64). Normalise to hex.
+                    raw_hash = link["hash"].strip()
+                    dl_sha256_hash = None
+                    if len(raw_hash) == 64:
+                        try:
+                            binascii.unhexlify(raw_hash)
+                            dl_sha256_hash = raw_hash.lower()
+                        except (binascii.Error, ValueError):
+                            pass
+                    if dl_sha256_hash is None:
+                        try:
+                            decoded = base64.b64decode(raw_hash, validate=True)
+                            if len(decoded) == 32:
+                                dl_sha256_hash = binascii.hexlify(decoded).decode("ascii")
+                        except (binascii.Error, ValueError):
+                            pass
+                    if dl_sha256_hash is None:
+                        print("{0} v{1}: Warning: could not parse hash '{2}', skipping hash check".format(PLUGIN_NAME, PLUGIN_VERSION, raw_hash[:60]))
 
                 if link["type"] == "application/epub+zip":
                     dl_file_name_ext = ".epub"
