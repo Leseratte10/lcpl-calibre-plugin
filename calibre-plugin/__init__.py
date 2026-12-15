@@ -140,12 +140,13 @@ class LCPLInput(FileTypePlugin):
         for link in license["links"]: 
             if (
                 (link["rel"] == "publication" and link["type"] == "application/epub+zip") or
-                (link["rel"] == "publication" and link["type"] == "application/pdf")
+                (link["rel"] == "publication" and link["type"] == "application/pdf") or
+                (link["rel"] == "publication" and link["type"] == "application/pdf+lcp")
             ):
                 dl_link = link["href"]
                 if "length" in link:
                     dl_size = link["length"]
-                    
+
                 if "hash" in link:
                     # Accept both lowercase-hex and base64-encoded SHA256 (some
                     # LCP providers like ebooks.com use base64). Normalise to hex.
@@ -169,7 +170,7 @@ class LCPLInput(FileTypePlugin):
 
                 if link["type"] == "application/epub+zip":
                     dl_file_name_ext = ".epub"
-                elif link["type"] == "application/pdf":
+                elif link["type"] in ("application/pdf", "application/pdf+lcp"):
                     dl_file_name_ext = ".pdf"
                 else:
                     dl_file_name_ext = ".zip"
